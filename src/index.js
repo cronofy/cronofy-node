@@ -530,7 +530,7 @@ cronofy.prototype.createBookableEvent = function () {
   var details = this._parseArguments(arguments, ['client_secret']);
   details.options.bearer_token = details.options.client_secret;
 
-  return this._httpPost('/v1/bookable_events', details.options, details.callback, ['client_secret']);
+  return this._httpPost('/v1/bookable_events', details.options, details.callback, ['client_secret', 'bearer_token']);
 };
 
 cronofy.prototype.readBookableEvents = function () {
@@ -541,7 +541,7 @@ cronofy.prototype.readBookableEvents = function () {
     '/v1/bookable_events/' + details.options.bookable_event_id,
     details.options,
     details.callback,
-    ['client_secret']
+    ['client_secret', 'bearer_token']
   );
 };
 
@@ -553,7 +553,7 @@ cronofy.prototype.upsertRegistrationBookableEvent = function () {
     '/v1/bookable_events/' + details.options.bookable_event_id + '/registrations',
     details.options,
     details.callback,
-    ['client_secret']
+    ['client_secret', 'bearer_token']
   );
 };
 
@@ -565,7 +565,7 @@ cronofy.prototype.deleteRegistrationBookableEvent = function () {
     '/v1/bookable_events/' + details.options.bookable_event_id + '/registrations/' + details.options.registration_id,
     details.options,
     details.callback,
-    ['client_secret']
+    ['client_secret', 'bearer_token']
   );
 };
 
