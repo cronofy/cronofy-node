@@ -358,6 +358,17 @@ describe('next_page origin', function () {
       });
   });
 
+  it('passes the rejection to a callback after the call returns', function (done) {
+    var returned = false;
+
+    api.readEvents({ next_page: 'https://attacker.example/v1/pages/08a07b034306679e' }, function () {
+      expect(returned).to.equal(true);
+      done();
+    });
+
+    returned = true;
+  });
+
   it('passes the rejection to a callback', function (done) {
     api.readEvents({ next_page: 'https://attacker.example/v1/pages/08a07b034306679e' }, function (err) {
       expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got https://attacker.example');

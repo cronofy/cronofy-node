@@ -191,7 +191,7 @@ cronofy.prototype._httpGetNextPage = function (options, callback) {
 
     return new Promise(function (resolve, reject) {
       if (callback) {
-        callback(error);
+        process.nextTick(callback, error);
       } else {
         reject(error);
       }
