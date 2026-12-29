@@ -289,63 +289,56 @@ describe('next_page origin', function () {
 
   pagedMethods.forEach(function (method) {
     describe(method, function () {
-      it('follows a next_page on the configured API origin', function () {
+      it('follows a next_page on the configured API origin', function (done) {
         nock('https://api.cronofy.com', {
           reqheaders: { 'Authorization': 'Bearer ' + api.config.access_token }
         })
           .get('/v1/pages/08a07b034306679e')
           .reply(200, { 'pages': { 'current': 2, 'total': 2 } });
 
-        return api[method]({ next_page: 'https://api.cronofy.com/v1/pages/08a07b034306679e' })
-          .then(function (result) {
-            expect(result).to.deep.equal({ 'pages': { 'current': 2, 'total': 2 } });
-          });
+        api[method]({ next_page: 'https://api.cronofy.com/v1/pages/08a07b034306679e' }, function (err, result) {
+          expect(err).to.equal(null);
+          expect(result).to.deep.equal({ 'pages': { 'current': 2, 'total': 2 } });
+          done();
+        });
       });
 
-      it('rejects a next_page on another origin without sending the request', function () {
+      it('rejects a next_page on another origin without sending the request', function (done) {
         var otherHost = nock('https://attacker.example')
           .get('/v1/pages/08a07b034306679e')
           .reply(200, {});
 
-        return api[method]({ next_page: 'https://attacker.example/v1/pages/08a07b034306679e' })
-          .then(function () {
-            throw new Error('expected the call to be rejected');
-          }, function (err) {
-            expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got https://attacker.example');
-            expect(otherHost.isDone()).to.equal(false);
-          });
+        api[method]({ next_page: 'https://attacker.example/v1/pages/08a07b034306679e' }, function (err) {
+          expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got https://attacker.example');
+          expect(otherHost.isDone()).to.equal(false);
+          done();
+        });
       });
     });
   });
 
-  it('rejects a next_page that only shares a prefix with the configured API origin', function () {
-    return api.readEvents({ next_page: 'https://api.cronofy.com.attacker.example/v1/pages/08a07b034306679e' })
-      .then(function () {
-        throw new Error('expected the call to be rejected');
-      }, function (err) {
-        expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got https://api.cronofy.com.attacker.example');
-      });
+  it('rejects a next_page that only shares a prefix with the configured API origin', function (done) {
+    api.readEvents({ next_page: 'https://api.cronofy.com.attacker.example/v1/pages/08a07b034306679e' }, function (err) {
+      expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got https://api.cronofy.com.attacker.example');
+      done();
+    });
   });
 
-  it('rejects a next_page that downgrades the configured API origin to http', function () {
-    return api.readEvents({ next_page: 'http://api.cronofy.com/v1/pages/08a07b034306679e' })
-      .then(function () {
-        throw new Error('expected the call to be rejected');
-      }, function (err) {
-        expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got http://api.cronofy.com');
-      });
+  it('rejects a next_page that downgrades the configured API origin to http', function (done) {
+    api.readEvents({ next_page: 'http://api.cronofy.com/v1/pages/08a07b034306679e' }, function (err) {
+      expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got http://api.cronofy.com');
+      done();
+    });
   });
 
-  it('rejects a next_page that is not an absolute URL', function () {
-    return api.readEvents({ next_page: '/v1/events/pages/08a07b034306679e' })
-      .then(function () {
-        throw new Error('expected the call to be rejected');
-      }, function (err) {
-        expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got /v1/events/pages/08a07b034306679e');
-      });
+  it('rejects a next_page that is not an absolute URL', function (done) {
+    api.readEvents({ next_page: '/v1/events/pages/08a07b034306679e' }, function (err) {
+      expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got /v1/events/pages/08a07b034306679e');
+      done();
+    });
   });
 
-  it('follows a next_page on the configured data center origin', function () {
+  it('follows a next_page on the configured data center origin', function (done) {
     var deApi = new Cronofy({ access_token: api.config.access_token, data_center: 'de' });
 
     nock('https://api-de.cronofy.com', {
@@ -354,10 +347,11 @@ describe('next_page origin', function () {
       .get('/v1/events/pages/08a07b034306679e')
       .reply(200, { 'pages': { 'current': 2, 'total': 2 } });
 
-    return deApi.readEvents({ next_page: 'https://api-de.cronofy.com/v1/events/pages/08a07b034306679e' })
-      .then(function (result) {
-        expect(result).to.deep.equal({ 'pages': { 'current': 2, 'total': 2 } });
-      });
+    deApi.readEvents({ next_page: 'https://api-de.cronofy.com/v1/events/pages/08a07b034306679e' }, function (err, result) {
+      expect(err).to.equal(null);
+      expect(result).to.deep.equal({ 'pages': { 'current': 2, 'total': 2 } });
+      done();
+    });
   });
 
   it('passes the rejection to a callback after the call returns', function (done) {
@@ -371,11 +365,12 @@ describe('next_page origin', function () {
     returned = true;
   });
 
-  it('passes the rejection to a callback', function (done) {
-    api.readEvents({ next_page: 'https://attacker.example/v1/pages/08a07b034306679e' }, function (err) {
-      expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got https://attacker.example');
-      done();
-    });
+  it('rejects the returned promise when no callback is given', function (done) {
+    api.readEvents({ next_page: 'https://attacker.example/v1/pages/08a07b034306679e' })
+      .catch(function (err) {
+        expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got https://attacker.example');
+        done();
+      });
   });
 });
 
