@@ -1,3 +1,7 @@
+# [v3.9.0]
+
+* Reject a `next_page` outside the configured API origin, so the access token is only sent to Cronofy
+
 # [v3.8.5]
 
 * Document `revokeAuthorization` options and behaviour [#116] - thanks @bensynapse!

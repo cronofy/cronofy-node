@@ -146,7 +146,7 @@ Takes options object and an optional callback, either returning a promise for, o
 - **from** - required - the start date as an ISO string.
 - **to** - required - the end date as an ISO string.
 - **tzid** - the timezone id for the query.
-- **next_page** - url for the next page. This will still apply other options to the request.
+- **next_page** - url for the next page, as returned in `pages.next_page`. This will still apply other options to the request. It must be on the API origin for the configured data center, otherwise the call is rejected without making a request.
 
 ### deleteEvent(options, callback)
 
@@ -174,6 +174,7 @@ Takes options object and an optional callback, either returning a promise for, o
 
  - **from** - required - the state date/time as an ISO string.
  - **to** - required - the end date/time as an ISO string.
+ - **next_page** - url for the next page, as returned in `pages.next_page`. It must be on the API origin for the configured data center, otherwise the call is rejected without making a request.
 
 ### updateExternalEvent(options, callback)
 
@@ -270,6 +271,10 @@ See full details in the [Create or Update Available Periods documentation](https
 Lists Available Periods for the authenticated account. Takes options object and an optional callback, either returning a promise or calling the provided callback with the body of the response (or error, if applicable).
 
 See full details in the [Read Available Periods documentation](https://docs.cronofy.com/developers/api/scheduling/available-periods/read/)
+
+#### Options Object
+
+- **next_page** - url for the next page, as returned in `pages.next_page`. It must be on the API origin for the configured data center, otherwise the call is rejected without making a request.
 
 ### deleteAvailablePeriods(options, callback)
 
