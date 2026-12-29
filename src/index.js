@@ -4,6 +4,7 @@ var version = require('../package.json').version;
 var crypto = require('crypto');
 const axios = require('axios').default;
 const qs = require('qs');
+const URL = require('url').URL;
 
 var tap = function (func) {
   return function (value) {
@@ -169,6 +170,25 @@ cronofy.prototype._httpDelete = function (path, options, callback, optionsToOmit
   return this._httpCall('DELETE', this.urls.api + path, options, callback, optionsToOmit);
 };
 
+cronofy.prototype._httpGetNextPage = function (options, callback) {
+  var expectedOrigin = new URL(this.urls.api).origin;
+  var nextPageOrigin = new URL(options.next_page).origin;
+
+  if (nextPageOrigin !== expectedOrigin) {
+    var error = new Error('next_page must be on ' + expectedOrigin + ', got ' + nextPageOrigin);
+
+    return new Promise(function (resolve, reject) {
+      if (callback) {
+        callback(error);
+      } else {
+        reject(error);
+      }
+    });
+  }
+
+  return this._httpCall('GET', options.next_page, options, callback, ['access_token', 'next_page']);
+};
+
 cronofy.prototype.accountInformation = function () {
   var details = this._parseArguments(arguments, ['access_token']);
 
@@ -223,7 +243,7 @@ cronofy.prototype.listAvailablePeriods = function () {
   var details = this._parseArguments(arguments, ['access_token']);
 
   if (details.options.next_page) {
-    return this._httpCall('GET', details.options.next_page, details.options, details.callback, ['access_token', 'next_page']);
+    return this._httpGetNextPage(details.options, details.callback);
   }
 
   return this._httpGet('/v1/available_periods', details.options, details.callback);
@@ -313,7 +333,7 @@ cronofy.prototype.freeBusy = function () {
   var details = this._parseArguments(arguments, ['access_token']);
 
   if (details.options.next_page) {
-    return this._httpCall('GET', details.options.next_page, details.options, details.callback, ['access_token', 'next_page']);
+    return this._httpGetNextPage(details.options, details.callback);
   }
 
   return this._httpGet('/v1/free_busy', details.options, details.callback);
@@ -347,7 +367,7 @@ cronofy.prototype.readEvents = function () {
   var details = this._parseArguments(arguments, ['access_token']);
 
   if (details.options.next_page) {
-    return this._httpCall('GET', details.options.next_page, details.options, details.callback, ['access_token', 'next_page']);
+    return this._httpGetNextPage(details.options, details.callback);
   }
 
   return this._httpGet('/v1/events', details.options, details.callback);

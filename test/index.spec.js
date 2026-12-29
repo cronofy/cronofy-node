@@ -272,6 +272,91 @@ describe('query parameters encoding', function () {
   });
 });
 
+describe('next_page origin', function () {
+  var pagedMethods = ['readEvents', 'freeBusy', 'listAvailablePeriods'];
+
+  before(function () {
+    nock.disableNetConnect();
+  });
+
+  after(function () {
+    nock.enableNetConnect();
+  });
+
+  afterEach(function () {
+    nock.cleanAll();
+  });
+
+  pagedMethods.forEach(function (method) {
+    describe(method, function () {
+      it('follows a next_page on the configured API origin', function () {
+        nock('https://api.cronofy.com', {
+          reqheaders: { 'Authorization': 'Bearer ' + api.config.access_token }
+        })
+          .get('/v1/pages/08a07b034306679e')
+          .reply(200, { 'pages': { 'current': 2, 'total': 2 } });
+
+        return api[method]({ next_page: 'https://api.cronofy.com/v1/pages/08a07b034306679e' })
+          .then(function (result) {
+            expect(result).to.deep.equal({ 'pages': { 'current': 2, 'total': 2 } });
+          });
+      });
+
+      it('rejects a next_page on another origin without sending the request', function () {
+        var otherHost = nock('https://attacker.example')
+          .get('/v1/pages/08a07b034306679e')
+          .reply(200, {});
+
+        return api[method]({ next_page: 'https://attacker.example/v1/pages/08a07b034306679e' })
+          .then(function () {
+            throw new Error('expected the call to be rejected');
+          }, function (err) {
+            expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got https://attacker.example');
+            expect(otherHost.isDone()).to.equal(false);
+          });
+      });
+    });
+  });
+
+  it('rejects a next_page that only shares a prefix with the configured API origin', function () {
+    return api.readEvents({ next_page: 'https://api.cronofy.com.attacker.example/v1/pages/08a07b034306679e' })
+      .then(function () {
+        throw new Error('expected the call to be rejected');
+      }, function (err) {
+        expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got https://api.cronofy.com.attacker.example');
+      });
+  });
+
+  it('rejects a next_page that downgrades the configured API origin to http', function () {
+    return api.readEvents({ next_page: 'http://api.cronofy.com/v1/pages/08a07b034306679e' })
+      .then(function () {
+        throw new Error('expected the call to be rejected');
+      }, function (err) {
+        expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got http://api.cronofy.com');
+      });
+  });
+
+  it('follows a next_page on the configured data center origin', function () {
+    var deApi = new Cronofy({ access_token: api.config.access_token, data_center: 'de' });
+
+    nock('https://api-de.cronofy.com')
+      .get('/v1/events/pages/08a07b034306679e')
+      .reply(200, { 'pages': { 'current': 2, 'total': 2 } });
+
+    return deApi.readEvents({ next_page: 'https://api-de.cronofy.com/v1/events/pages/08a07b034306679e' })
+      .then(function (result) {
+        expect(result).to.deep.equal({ 'pages': { 'current': 2, 'total': 2 } });
+      });
+  });
+
+  it('passes the rejection to a callback', function (done) {
+    api.readEvents({ next_page: 'https://attacker.example/v1/pages/08a07b034306679e' }, function (err) {
+      expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got https://attacker.example');
+      done();
+    });
+  });
+});
+
 describe('Smart Invites', function () {
   it('can create an invite', function (done) {
     var smartInviteRequest = {
