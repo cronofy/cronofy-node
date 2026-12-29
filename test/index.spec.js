@@ -336,6 +336,15 @@ describe('next_page origin', function () {
       });
   });
 
+  it('rejects a next_page that is not an absolute URL', function () {
+    return api.readEvents({ next_page: '/v1/events/pages/08a07b034306679e' })
+      .then(function () {
+        throw new Error('expected the call to be rejected');
+      }, function (err) {
+        expect(err.message).to.equal('next_page must be on https://api.cronofy.com, got /v1/events/pages/08a07b034306679e');
+      });
+  });
+
   it('follows a next_page on the configured data center origin', function () {
     var deApi = new Cronofy({ access_token: api.config.access_token, data_center: 'de' });
 

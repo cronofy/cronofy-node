@@ -170,12 +170,24 @@ cronofy.prototype._httpDelete = function (path, options, callback, optionsToOmit
   return this._httpCall('DELETE', this.urls.api + path, options, callback, optionsToOmit);
 };
 
+var originOf = function (url) {
+  try {
+    return new URL(url).origin;
+  } catch (error) {
+    if (error instanceof TypeError) {
+      return null;
+    }
+
+    throw error;
+  }
+};
+
 cronofy.prototype._httpGetNextPage = function (options, callback) {
-  var expectedOrigin = new URL(this.urls.api).origin;
-  var nextPageOrigin = new URL(options.next_page).origin;
+  var expectedOrigin = originOf(this.urls.api);
+  var nextPageOrigin = originOf(options.next_page);
 
   if (nextPageOrigin !== expectedOrigin) {
-    var error = new Error('next_page must be on ' + expectedOrigin + ', got ' + nextPageOrigin);
+    var error = new Error('next_page must be on ' + expectedOrigin + ', got ' + (nextPageOrigin || options.next_page));
 
     return new Promise(function (resolve, reject) {
       if (callback) {
