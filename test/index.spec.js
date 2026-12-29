@@ -799,6 +799,81 @@ describe('Real-Time Scheduling', function () {
   });
 });
 
+describe('Bookable Events', function () {
+  var clientSecretAuth = {
+    reqheaders: {
+      'Authorization': 'Bearer ' + api.config.client_secret
+    }
+  };
+
+  function expectNoClientSecret (sent) {
+    expect(sent).to.not.have.property('bearer_token');
+    expect(sent).to.not.have.property('client_secret');
+    expect(JSON.stringify(sent)).to.not.include(api.config.client_secret);
+  }
+
+  it('sends the client secret only in the Authorization header when reading a bookable event', function () {
+    var sentQuery;
+
+    nock('https://api.cronofy.com', clientSecretAuth)
+      .get('/v1/bookable_events/evt_123')
+      .query(function (query) {
+        sentQuery = query;
+        return true;
+      })
+      .reply(200, {});
+
+    return api.readBookableEvents({ bookable_event_id: 'evt_123' }).then(function () {
+      expectNoClientSecret(sentQuery);
+    });
+  });
+
+  it('sends the client secret only in the Authorization header when creating a bookable event', function () {
+    var sentBody;
+
+    nock('https://api.cronofy.com', clientSecretAuth)
+      .post('/v1/bookable_events', function (body) {
+        sentBody = body;
+        return true;
+      })
+      .reply(202, {});
+
+    return api.createBookableEvent({ bookable_event_id: 'evt_123', capacity: 1 }).then(function () {
+      expectNoClientSecret(sentBody);
+    });
+  });
+
+  it('sends the client secret only in the Authorization header when upserting a registration', function () {
+    var sentBody;
+
+    nock('https://api.cronofy.com', clientSecretAuth)
+      .post('/v1/bookable_events/evt_123/registrations', function (body) {
+        sentBody = body;
+        return true;
+      })
+      .reply(202, {});
+
+    return api.upsertRegistrationBookableEvent({ bookable_event_id: 'evt_123', registration_id: 'reg_123' }).then(function () {
+      expectNoClientSecret(sentBody);
+    });
+  });
+
+  it('sends the client secret only in the Authorization header when deleting a registration', function () {
+    var sentBody;
+
+    nock('https://api.cronofy.com', clientSecretAuth)
+      .delete('/v1/bookable_events/evt_123/registrations/reg_123', function (body) {
+        sentBody = body;
+        return true;
+      })
+      .reply(202, {});
+
+    return api.deleteRegistrationBookableEvent({ bookable_event_id: 'evt_123', registration_id: 'reg_123' }).then(function () {
+      expectNoClientSecret(sentBody);
+    });
+  });
+});
+
 describe('Batch', function () {
   it('batches requests', function (done) {
     var bacthRequest = {
