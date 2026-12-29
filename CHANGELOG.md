@@ -1,6 +1,7 @@
 # [v3.9.0]
 
 * Reject a `next_page` outside the configured API origin, so the access token is only sent to Cronofy
+* Send the client secret only in the `Authorization` header for Bookable Events [#120]
 
 # [v3.8.5]
 
