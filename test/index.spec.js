@@ -348,7 +348,9 @@ describe('next_page origin', function () {
   it('follows a next_page on the configured data center origin', function () {
     var deApi = new Cronofy({ access_token: api.config.access_token, data_center: 'de' });
 
-    nock('https://api-de.cronofy.com')
+    nock('https://api-de.cronofy.com', {
+      reqheaders: { 'Authorization': 'Bearer ' + api.config.access_token }
+    })
       .get('/v1/events/pages/08a07b034306679e')
       .reply(200, { 'pages': { 'current': 2, 'total': 2 } });
 
